@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision - Premium Movie Streaming</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#1e293b',
+                        accent: '#334155',
+                        highlight: '#f43f5e',
+                        dark: '#0a0f1f',
+                        superlike: '#8b5cf6',
+                        like: '#0ea5e9',
+                        dislike: '#64748b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to bottom, #0f172a, #0a0f1f);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .blur-background {
+            filter: blur(5px);
+            pointer-events: none;
+            user-select: none;
+        }
+        
+        .modal {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .sidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        
+        .movie-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .movie-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        
+        .movie-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 60%);
+            z-index: 1;
+        }
+        
+        .trending-movie {
+            background: linear-gradient(to right, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.5) 100%), url('https://source.unsplash.com/random/1600x900/?movie,cinema') center/cover;
+        }
+        
+        #contentWrapper {
+            transition: filter 0.3s ease;
+        }
+        
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            background: linear-gradient(135deg, #f43f5e, #8b5cf6);
+            color: white;
+        }
+        
+        .category-card {
+            transition: all 0.3s ease;
+        }
+        
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.3);
+        }
+        
+        .modal-content {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+        }
+        
+        .input-field {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #334155;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            border-color: #f43f5e;
+            box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #f43f5e, #ec4899);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(244, 63, 94, 0.4);
+        }
+        
+        .movie-banner {
+            height: 500px;
+        }
+        
+        .reaction-btn {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .reaction-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+        
+        .superlike.active {
+            background: linear-gradient(135deg, #8b5cf6, #c084fc);
+            border-color: #8b5cf6;
+        }
+        
+        .like.active {
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            border-color: #0ea5e9;
+        }
+        
+        .dislike.active {
+            background: linear-gradient(135deg, #64748b, #94a3b8);
+            border-color: #64748b;
+        }
+        
+        .movie-details-popup {
+            max-width: 800px;
+        }
+        
+        .rating-stars {
+            display: inline-block;
+            position: relative;
+            font-size: 1.5rem;
+            color: #ccc;
+        }
+        
+        .rating-stars::before {
+            content: "★★★★★";
+        }
+        
+        .rating-stars::after {
+            content: "★★★★★";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: var(--rating-percent);
+            overflow: hidden;
+            color: #f8ce0b;
+        }
+        
+        @media (max-width: 768px) {
+            .movie-banner {
+                height: 400px;
+            }
+            
+            .trending-content {
+                text-align: center;
+                padding-top: 2rem;
+            }
+            
+            .trending-buttons {
+                justify-content: center;
+            }
+            
+            .movie-details-popup {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen">
+    <!-- Content Wrapper (gets blurred) -->
+    <div id="contentWrapper">
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-64 bg-secondary z-40 shadow-2xl overflow-y-auto">
+            <div class="p-5 border-b border-accent flex items-center justify-between">
+                <h2 class="text-xl font-bold flex items-center">
+                    <i class="fas fa-film mr-2 text-highlight"></i>
+                    Movie Categories
+                </h2>
+                <button id="closeSidebar" class="text-gray-400 hover:text-white md:hidden">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <ul class="py-4">
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="action"><i class="fas fa-explosion mr-3 text-highlight"></i> Action</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="comedy"><i class="fas fa-laugh mr-3 text-yellow-400"></i> Comedy</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="drama"><i class="fas fa-theater-masks mr-3 text-blue-400"></i> Drama</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="sci-fi"><i class="fas fa-robot mr-3 text-green-400"></i> Sci-Fi</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="horror"><i class="fas fa-ghost mr-3 text-purple-400"></i> Horror</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="romance"><i class="fas fa-heart mr-3 text-pink-400"></i> Romance</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="animation"><i class="fas fa-dragon mr-3 text-red-400"></i> Animation</a></li>
+                <li><a href="#" class="category-link block py-3 px-6 hover:bg-accent transition duration-200" data-category="documentary"><i class="fas fa-video mr-3 text-teal-400"></i> Documentary</a></li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="min-h-screen">
+            <!-- Header -->
+            <header class="bg-secondary sticky top-0 z-30 shadow-lg">
+                <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <button id="menuButton" class="mr-4 text-gray-300 hover:text-white">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <h1 class="text-2xl font-bold flex items-center">
+                            <i class="fas fa-play-circle mr-2 text-highlight"></i>
+                            Vision
+                        </h1>
+                    </div>
+                    
+                    <div class="flex-1 mx-8 hidden md:block">
+                        <div class="relative">
+                            <input type="text" placeholder="Search movies..." class="w-full bg-accent rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-highlight">
+                            <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <button id="accountButton" class="flex items-center">
+                            <div id="profileIcon" class="profile-icon hidden">
+                                <!-- Initial will be added dynamically -->
+                            </div>
+                            <div id="defaultIcon" class="w-10 h-10 rounded-full bg-accent flex items-center justify-center hover:bg-highlight transition duration-300">
+                                <i class="fas fa-user"></i>
+                            </div>
+                        </button>
+                        <div id="accountDropdown" class="absolute right-0 mt-2 w-48 bg-secondary rounded-lg shadow-xl hidden border border-accent">
+                            <div class="p-4 border-b border-accent">
+                                <p class="font-medium text-sm" id="userEmail">Not logged in</p>
+                            </div>
+                            <ul class="py-1">
+                                <li><button id="loginButtonNav" class="w-full text-left py-2 px-4 hover:bg-accent transition duration-200">Log In</button></li>
+                                <li><button id="logoutButton" class="w-full text-left py-2 px-4 hover:bg-accent transition duration-200 hidden">Log Out</button></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Page Content -->
+            <main id="pageContent">
+                <!-- Homepage -->
+                <div id="homepage">
+                    <!-- Trending Movie -->
+                    <section class="movie-banner flex items-end relative">
+                        <div class="absolute inset-0 bg-gradient-to-t from-primary to-transparent z-0"></div>
+                        <div class="container mx-auto px-4 pb-12 z-10">
+                            <div class="max-w-2xl trending-content">
+                                <span class="bg-highlight text-sm font-bold px-3 py-1 rounded-full mb-2 inline-block">TRENDING NOW</span>
+                                <h2 class="text-4xl md:text-5xl font-bold mb-3">Inception</h2>
+                                <p class="text-gray-300 mb-4 max-w-xl">A thief who steals corporate secrets through dream-sharing technology is given the task of planting an idea into the mind of a C.E.O.</p>
+                                <div class="flex trending-buttons flex-wrap gap-2">
+                                    <button class="btn-primary px-6 py-2 rounded-full font-bold transition duration-300 flex items-center">
+                                        <i class="fas fa-play mr-2"></i>Watch Trailer
+                                    </button>
+                                    <button class="bg-white bg-opacity-20 hover:bg-opacity-30 px-6 py-2 rounded-full font-bold transition duration-300 flex items-center">
+                                        <i class="fas fa-plus mr-2"></i>Add to Watchlist
+                                    </button>
+                                    <button class="bg-white bg-opacity-20 hover:bg-opacity-30 px-6 py-2 rounded-full font-bold transition duration-300 flex items-center">
+                                        <i class="fas fa-info-circle mr-2"></i>Details
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Categories -->
+                    <section class="py-12">
+                        <div class="container mx-auto px-4">
+                            <h2 class="text-2xl font-bold mb-6">Browse by Category</h2>
+                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="action">
+                                    <i class="fas fa-explosion text-4xl mb-3 text-red-500"></i>
+                                    <h3 class="font-bold text-lg">Action</h3>
+                                    <p class="text-gray-400 text-sm mt-1">128 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="comedy">
+                                    <i class="fas fa-laugh text-4xl mb-3 text-yellow-400"></i>
+                                    <h3 class="font-bold text-lg">Comedy</h3>
+                                    <p class="text-gray-400 text-sm mt-1">96 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="drama">
+                                    <i class="fas fa-theater-masks text-4xl mb-3 text-blue-400"></i>
+                                    <h3 class="font-bold text-lg">Drama</h3>
+                                    <p class="text-gray-400 text-sm mt-1">112 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="sci-fi">
+                                    <i class="fas fa-robot text-4xl mb-3 text-green-400"></i>
+                                    <h3 class="font-bold text-lg">Sci-Fi</h3>
+                                    <p class="text-gray-400 text-sm mt-1">84 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="horror">
+                                    <i class="fas fa-ghost text-4xl mb-3 text-purple-400"></i>
+                                    <h3 class="font-bold text-lg">Horror</h3>
+                                    <p class="text-gray-400 text-sm mt-1">76 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="romance">
+                                    <i class="fas fa-heart text-4xl mb-3 text-pink-400"></i>
+                                    <h3 class="font-bold text-lg">Romance</h3>
+                                    <p class="text-gray-400 text-sm mt-1">92 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="animation">
+                                    <i class="fas fa-dragon text-4xl mb-3 text-red-400"></i>
+                                    <h3 class="font-bold text-lg">Animation</h3>
+                                    <p class="text-gray-400 text-sm mt-1">68 movies</p>
+                                </div>
+                                <div class="category-card bg-accent rounded-xl p-6 text-center cursor-pointer transition duration-300 hover:bg-highlight" data-category="documentary">
+                                    <i class="fas fa-video text-4xl mb-3 text-teal-400"></i>
+                                    <h3 class="font-bold text-lg">Documentary</h3>
+                                    <p class="text-gray-400 text-sm mt-1">54 movies</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Recommended Movies -->
+                    <section class="py-12 bg-gradient-to-b from-secondary to-primary">
+                        <div class="container mx-auto px-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-2xl font-bold">Recommended For You</h2>
+                                <a href="#" class="text-highlight hover:underline flex items-center">
+                                    View All <i class="fas fa-chevron-right ml-1 text-sm"></i>
+                                </a>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                                <div class="movie-card rounded-xl overflow-hidden cursor-pointer" data-movie="The Dark Knight">
+                                    <div class="h-48 bg-gray-700 relative">
+                                        <div class="absolute bottom-3 left-3 z-10">
+                                            <h3 class="font-bold text-white">The Dark Knight</h3>
+                                            <div class="flex items-center">
+                                                <span class="rating-stars" style="--rating-percent: 90%"></span>
+                                                <span class="ml-1">9.0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="movie-card rounded-xl overflow-hidden cursor-pointer" data-movie="Interstellar">
+                                    <div class="h-48 bg-gray-700 relative">
+                                        <div class="absolute bottom-3 left-3 z-10">
+                                            <h3 class="font-bold text-white">Interstellar</h3>
+                                            <div class="flex items-center">
+                                                <span class="rating-stars" style="--rating-percent: 86%"></span>
+                                                <span class="ml-1">8.6</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="movie-card rounded-xl overflow-hidden cursor-pointer" data-movie="Pulp Fiction">
+                                    <div class="h-48 bg-gray-700 relative">
+                                        <div class="absolute bottom-3 left-3 z-10">
+                                            <h3 class="font-bold text-white">Pulp Fiction</h3>
+                                            <div class="flex items-center">
+                                                <span class="rating-stars" style="--rating-percent: 89%"></span>
+                                                <span class="ml-1">8.9</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="movie-card rounded-xl overflow-hidden cursor-pointer" data-movie="Shawshank Redemption">
+                                    <div class="h-48 bg-gray-700 relative">
+                                        <div class="absolute bottom-3 left-3 z-10">
+                                            <h3 class="font-bold text-white">Shawshank Redemption</h3>
+                                            <div class="flex items-center">
+                                                <span class="rating-stars" style="--rating-percent: 93%"></span>
+                                                <span class="ml-1">9.3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="movie-card rounded-xl overflow-hidden cursor-pointer" data-movie="Parasite">
+                                    <div class="h-48 bg-gray-700 relative">
+                                        <div class="absolute bottom-3 left-3 z-10">
+                                            <h3 class="font-bold text-white">Parasite</h3>
+                                            <div class="flex items-center">
+                                                <span class="rating-stars" style="--rating-percent: 86%"></span>
+                                                <span class="ml-1">8.6</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Dashboard (hidden by default) -->
+                <div id="dashboard" class="hidden">
+                    <section class="py-12">
+                        <div class="container mx-auto px-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-2xl font-bold" id="categoryTitle">Action Movies</h2>
+                                <button id="backToHome" class="bg-accent hover:bg-opacity-90 px-4 py-2 rounded-lg font-bold transition duration-300 flex items-center">
+                                    <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                                <!-- Movie cards will be dynamically added here -->
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+
+            <!-- Footer -->
+            <footer class="bg-secondary py-12 mt-12 border-t border-accent">
+                <div class="container mx-auto px-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                        <div>
+                            <h3 class="text-xl font-bold mb-4 flex items-center">
+                                <i class="fas fa-play-circle mr-2 text-highlight"></i> Vision
+                            </h3>
+                            <p class="text-gray-400 mb-4">The ultimate destination for movie lovers. Discover, watch, and enjoy the best films from around the world.</p>
+                            <div class="flex space-x-4">
+                                <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-facebook-f"></i></a>
+                                <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-twitter"></i></a>
+                                <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-instagram"></i></a>
+                                <a href="#" class="text-gray-400 hover:text-white"><i class="fab fa-youtube"></i></a>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-4">Navigation</h4>
+                            <ul>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-home mr-2 text-sm"></i> Home</a></li>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-film mr-2 text-sm"></i> Movies</a></li>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-tv mr-2 text-sm"></i> TV Shows</a></li>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-fire mr-2 text-sm"></i> New & Popular</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-4">Legal</h4>
+                            <ul>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-file-contract mr-2 text-sm"></i> Terms of Use</a></li>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-shield-alt mr-2 text-sm"></i> Privacy Policy</a></li>
+                                <li class="mb-2"><a href="#" class="text-gray-400 hover:text-white flex items-center"><i class="fas fa-cookie-bite mr-2 text-sm"></i> Cookie Policy</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-4">Newsletter</h4>
+                            <p class="text-gray-400 mb-4">Subscribe to get updates on new releases and special offers.</p>
+                            <div class="flex">
+                                <input type="email" placeholder="Your email" class="flex-1 bg-accent rounded-l-lg py-2 px-4 focus:outline-none">
+                                <button class="bg-highlight hover:bg-opacity-90 px-4 py-2 rounded-r-lg font-bold transition duration-300">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t border-accent mt-8 pt-6 text-center text-gray-500 text-sm">
+                        <p>&copy; 2023 Vision. All rights reserved. This is a demo site for educational purposes.</p>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Signup Modal (outside content wrapper) -->
+    <div id="signupModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-80"></div>
+        <div class="modal modal-content rounded-xl w-full max-w-md mx-4 p-8 z-10 relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-highlight to-purple-600 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-film text-2xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold">Create Your Account</h2>
+                <p class="text-gray-400 mt-2">Join Vision to access premium content</p>
+            </div>
+            <div class="mb-6">
+                <label class="block mb-2 text-gray-300">Email</label>
+                <input type="email" id="signupEmail" class="w-full input-field rounded-lg py-3 px-4 focus:outline-none" placeholder="your@email.com" required>
+            </div>
+            <div class="mb-6">
+                <label class="block mb-2 text-gray-300">Password</label>
+                <input type="password" id="signupPassword" class="w-full input-field rounded-lg py-3 px-4 focus:outline-none" placeholder="••••••••" required>
+                <p class="text-gray-500 text-xs mt-2">Use 8 or more characters with a mix of letters, numbers & symbols</p>
+            </div>
+            <button id="signupButton" class="w-full btn-primary py-3 rounded-lg font-bold transition duration-300 mb-4">
+                Sign Up
+            </button>
+            <div class="flex items-center my-4">
+                <div class="flex-1 h-px bg-accent"></div>
+                <span class="px-4 text-gray-500 text-sm">or continue with</span>
+                <div class="flex-1 h-px bg-accent"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button class="bg-accent hover:bg-opacity-80 py-2 rounded-lg font-medium transition duration-300 flex items-center justify-center">
+                    <i class="fab fa-google mr-2"></i> Google
+                </button>
+                <button class="bg-accent hover:bg-opacity-80 py-2 rounded-lg font-medium transition duration-300 flex items-center justify-center">
+                    <i class="fab fa-facebook mr-2"></i> Facebook
+                </button>
+            </div>
+            <p class="text-center text-gray-400">
+                Already have an account? 
+                <button id="showLogin" class="text-highlight hover:underline ml-1 font-medium">Log In</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Login Modal (outside content wrapper) -->
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-80"></div>
+        <div class="modal modal-content rounded-xl w-full max-w-md mx-4 p-8 z-10 relative">
+            <button id="closeLoginModal" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-highlight to-purple-600 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-user text-2xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold">Welcome Back</h2>
+                <p class="text-gray-400 mt-2">Sign in to continue to Vision</p>
+            </div>
+            <div class="mb-6">
+                <label class="block mb-2 text-gray-300">Email</label>
+                <input type="email" id="loginEmail" class="w-full input-field rounded-lg py-3 px-4 focus:outline-none" placeholder="your@email.com" required>
+            </div>
+            <div class="mb-6">
+                <label class="block mb-2 text-gray-300">Password</label>
+                <input type="password" id="loginPassword" class="w-full input-field rounded-lg py-3 px-4 focus:outline-none" placeholder="••••••••" required>
+                <div class="flex justify-between mt-2">
+                    <div class="flex items-center">
+                        <input type="checkbox" id="remember" class="mr-2">
+                        <label for="remember" class="text-gray-500 text-sm">Remember me</label>
+                    </div>
+                    <button class="text-highlight text-sm hover:underline">Forgot password?</button>
+                </div>
+            </div>
+            <button id="loginButton" class="w-full btn-primary py-3 rounded-lg font-bold transition duration-300 mb-4">
+                Log In
+            </button>
+            <p class="text-center text-gray-400">
+                Don't have an account? 
+                <button id="showSignup" class="text-highlight hover:underline ml-1 font-medium">Sign Up</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Movie Details Modal -->
+    <div id="movieDetailsModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-80"></div>
+        <div class="modal modal-content rounded-xl w-full max-w-3xl mx-4 p-8 z-10 relative movie-details-popup">
+            <button id="closeMovieModal" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+            <div class="flex flex-col md:flex-row gap-6">
+                <div class="md:w-2/5">
+                    <div class="h-64 bg-gray-700 rounded-xl"></div>
+                </div>
+                <div class="md:w-3/5">
+                    <h2 class="text-3xl font-bold mb-3" id="movieTitle">Movie Title</h2>
+                    <div class="flex items-center mb-4">
+                        <div class="flex items-center mr-4">
+                            <span class="rating-stars" id="movieStars" style="--rating-percent: 0%"></span>
+                            <span class="ml-2 font-bold" id="movieRating">0.0</span>
+                        </div>
+                        <span class="text-gray-400" id="movieYear">2023</span>
+                    </div>
+                    <p class="text-gray-300 mb-6" id="movieDescription">Movie description goes here. This is a brief overview of the movie plot and key information.</p>
+                    
+                    <div class="flex mb-6">
+                        <button id="watchButton" class="btn-primary px-6 py-2 rounded-lg font-bold transition duration-300 flex items-center mr-3">
+                            <i class="fas fa-play mr-2"></i>Watch Now
+                        </button>
+                        <button class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg font-bold transition duration-300 flex items-center">
+                            <i class="fas fa-plus mr-2"></i>Watchlist
+                        </button>
+                    </div>
+                    
+                    <div class="border-t border-accent pt-4">
+                        <h3 class="text-lg font-bold mb-4">Your Reaction</h3>
+                        <div class="flex space-x-4">
+                            <button class="reaction-btn superlike px-4 py-2 rounded-lg font-bold flex items-center" data-reaction="superlike">
+                                <i class="fas fa-rocket mr-2"></i> Super Like
+                            </button>
+                            <button class="reaction-btn like px-4 py-2 rounded-lg font-bold flex items-center" data-reaction="like">
+                                <i class="fas fa-thumbs-up mr-2"></i> Like
+                            </button>
+                            <button class="reaction-btn dislike px-4 py-2 rounded-lg font-bold flex items-center" data-reaction="dislike">
+                                <i class="fas fa-thumbs-down mr-2"></i> Dislike
+                            </button>
+                        </div>
+                        <div class="mt-4 flex items-center">
+                            <div class="mr-6">
+                                <span class="text-sm text-gray-400">Super Likes:</span>
+                                <span class="font-bold ml-1" id="superlikeCount">100</span>
+                            </div>
+                            <div class="mr-6">
+                                <span class="text-sm text-gray-400">Likes:</span>
+                                <span class="font-bold ml-1" id="likeCount">0</span>
+                            </div>
+                            <div>
+                                <span class="text-sm text-gray-400">Dislikes:</span>
+                                <span class="font-bold ml-1" id="dislikeCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        const state = {
+            currentUser: null,
+            currentPage: 'homepage',
+            currentCategory: null,
+            currentMovie: null,
+            movieRatings: {},
+            movies: {
+                action: [
+                    { title: "John Wick", rating: 7.4, year: 2014, description: "An ex-hitman comes out of retirement to track down the gangsters who killed his dog and stole his car." },
+                    { title: "Mad Max: Fury Road", rating: 8.1, year: 2015, description: "In a post-apocalyptic wasteland, a woman rebels against a tyrannical ruler in search for her homeland." },
+                    { title: "The Matrix", rating: 8.7, year: 1999, description: "A computer hacker learns from mysterious rebels about the true nature of his reality." },
+                    { title: "Mission: Impossible", rating: 7.1, year: 1996, description: "An American agent, under false suspicion of disloyalty, must discover and expose the real spy." },
+                    { title: "Die Hard", rating: 8.2, year: 1988, description: "A New York City police officer tries to save his estranged wife and several others taken hostage." }
+                ],
+                comedy: [
+                    { title: "Superbad", rating: 7.6, year: 2007, description: "Two co-dependent high school seniors are forced to deal with separation anxiety after their plan to stage a booze-soaked party goes awry." },
+                    { title: "The Hangover", rating: 7.7, year: 2009, description: "Three buddies wake up from a bachelor party in Las Vegas, with no memory of the previous night and the bachelor missing." },
+                    { title: "Bridesmaids", rating: 6.8, year: 2011, description: "Competition between the maid of honor and a bridesmaid, over who is the bride's best friend, threatens to upend the life of an out-of-work pastry chef." }
+                ],
+                drama: [
+                    { title: "The Shawshank Redemption", rating: 9.3, year: 1994, description: "Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency." },
+                    { title: "Forrest Gump", rating: 8.8, year: 1994, description: "The presidencies of Kennedy and Johnson, the events of Vietnam, Watergate, and other historical events unfold through the perspective of an Alabama man with an IQ of 75." },
+                    { title: "The Godfather", rating: 9.2, year: 1972, description: "The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son." }
+                ],
+                "sci-fi": [
+                    { title: "Blade Runner 2049", rating: 8.0, year: 2017, description: "Young Blade Runner K's discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard." },
+                    { title: "Interstellar", rating: 8.6, year: 2014, description: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival." },
+                    { title: "The Martian", rating: 8.0, year: 2015, description: "An astronaut becomes stranded on Mars after his team assume him dead, and must rely on his ingenuity to find a way to signal to Earth that he is alive." }
+                ],
+                horror: [
+                    { title: "Get Out", rating: 7.7, year: 2017, description: "A young African-American visits his white girlfriend's parents for the weekend, where his simmering uneasiness about their reception of him eventually reaches a boiling point." },
+                    { title: "Hereditary", rating: 7.3, year: 2018, description: "A grieving family is haunted by tragic and disturbing occurrences." },
+                    { title: "The Conjuring", rating: 7.5, year: 2013, description: "Paranormal investigators Ed and Lorraine Warren work to help a family terrorized by a dark presence in their farmhouse." }
+                ],
+                romance: [
+                    { title: "La La Land", rating: 8.0, year: 2016, description: "While navigating their careers in Los Angeles, a pianist and an actress fall in love while attempting to reconcile their aspirations for the future." },
+                    { title: "The Notebook", rating: 7.8, year: 2004, description: "A poor yet passionate young man falls in love with a rich young woman, giving her a sense of freedom, but they are soon separated because of their social differences." },
+                    { title: "Pride & Prejudice", rating: 7.8, year: 2005, description: "Sparks fly when spirited Elizabeth Bennet meets single, rich, and proud Mr. Darcy." }
+                ],
+                animation: [
+                    { title: "Spirited Away", rating: 8.6, year: 2001, description: "During her family's move to the suburbs, a sullen 10-year-old girl wanders into a world ruled by gods, witches, and spirits." },
+                    { title: "Toy Story", rating: 8.3, year: 1995, description: "A cowboy doll is profoundly threatened and jealous when a new spaceman action figure supplants him as top toy in a boy's bedroom." },
+                    { title: "The Lion King", rating: 8.5, year: 1994, description: "Lion prince Simba and his father are targeted by his bitter uncle, who wants to ascend the throne himself." }
+                ],
+                documentary: [
+                    { title: "Free Solo", rating: 8.1, year: 2018, description: "Alex Honnold attempts to become the first person to ever free solo climb El Capitan." },
+                    { title: "13th", rating: 8.2, year: 2016, description: "An in-depth look at the prison system in the United States and how it reveals the nation's history of racial inequality." },
+                    { title: "Won't You Be My Neighbor?", rating: 8.3, year: 2018, description: "An exploration of the life, lessons, and legacy of iconic children's television host Fred Rogers." }
+                ]
+            }
+        };
+
+        // DOM Elements
+        const elements = {
+            contentWrapper: document.getElementById('contentWrapper'),
+            signupModal: document.getElementById('signupModal'),
+            loginModal: document.getElementById('loginModal'),
+            movieDetailsModal: document.getElementById('movieDetailsModal'),
+            closeModal: document.getElementById('closeModal'),
+            closeLoginModal: document.getElementById('closeLoginModal'),
+            closeMovieModal: document.getElementById('closeMovieModal'),
+            signupButton: document.getElementById('signupButton'),
+            loginButton: document.getElementById('loginButton'),
+            watchButton: document.getElementById('watchButton'),
+            showLogin: document.getElementById('showLogin'),
+            showSignup: document.getElementById('showSignup'),
+            accountButton: document.getElementById('accountButton'),
+            accountDropdown: document.getElementById('accountDropdown'),
+            loginButtonNav: document.getElementById('loginButtonNav'),
+            logoutButton: document.getElementById('logoutButton'),
+            userEmail: document.getElementById('userEmail'),
+            menuButton: document.getElementById('menuButton'),
+            sidebar: document.getElementById('sidebar'),
+            closeSidebar: document.getElementById('closeSidebar'),
+            profileIcon: document.getElementById('profileIcon'),
+            defaultIcon: document.getElementById('defaultIcon'),
+            categoryCards: document.querySelectorAll('.category-card'),
+            categoryLinks: document.querySelectorAll('.category-link'),
+            homepage: document.getElementById('homepage'),
+            dashboard: document.getElementById('dashboard'),
+            backToHome: document.getElementById('backToHome'),
+            categoryTitle: document.getElementById('categoryTitle'),
+            dashboardMovies: document.querySelector('#dashboard > section > div > div.grid'),
+            movieCards: document.querySelectorAll('.movie-card'),
+            movieTitle: document.getElementById('movieTitle'),
+            movieStars: document.getElementById('movieStars'),
+            movieRating: document.getElementById('movieRating'),
+            movieYear: document.getElementById('movieYear'),
+            movieDescription: document.getElementById('movieDescription'),
+            superlikeCount: document.getElementById('superlikeCount'),
+            likeCount: document.getElementById('likeCount'),
+            dislikeCount: document.getElementById('dislikeCount'),
+            reactionButtons: document.querySelectorAll('.reaction-btn')
+        };
+
+        // Initialize the application
+        function init() {
+            // Check if user is logged in (from localStorage)
+            const savedUser = localStorage.getItem('visionUser');
+            if (savedUser) {
+                state.currentUser = JSON.parse(savedUser);
+                updateUserUI();
+            }
+            
+            // Load ratings from localStorage
+            const savedRatings = localStorage.getItem('movieRatings');
+            if (savedRatings) {
+                state.movieRatings = JSON.parse(savedRatings);
+            }
+
+            // Set up event listeners
+            setupEventListeners();
+        }
+
+        // Set up all event listeners
+        function setupEventListeners() {
+            // Modal controls
+            elements.closeModal.addEventListener('click', hideSignupModal);
+            elements.closeLoginModal.addEventListener('click', hideLoginModal);
+            elements.closeMovieModal.addEventListener('click', hideMovieDetailsModal);
+            elements.signupButton.addEventListener('click', handleSignup);
+            elements.loginButton.addEventListener('click', handleLogin);
+            elements.watchButton.addEventListener('click', toggleWatchStatus);
+            elements.showLogin.addEventListener('click', () => {
+                hideSignupModal();
+                showLoginModal();
+            });
+            elements.showSignup.addEventListener('click', () => {
+                hideLoginModal();
+                showSignupModal();
+            });
+
+            // Account dropdown
+            elements.accountButton.addEventListener('click', toggleAccountDropdown);
+            elements.loginButtonNav.addEventListener('click', showLoginModal);
+            elements.logoutButton.addEventListener('click', handleLogout);
+
+            // Sidebar menu
+            elements.menuButton.addEventListener('click', toggleSidebar);
+            elements.closeSidebar.addEventListener('click', closeSidebar);
+            document.addEventListener('click', (e) => {
+                if (!elements.sidebar.contains(e.target) && !elements.menuButton.contains(e.target)) {
+                    closeSidebar();
+                }
+            });
+
+            // Category navigation
+            elements.categoryCards.forEach(card => {
+                card.addEventListener('click', () => showCategory(card.dataset.category));
+            });
+            
+            elements.categoryLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showCategory(link.dataset.category);
+                });
+            });
+
+            // Movie cards - show movie details when clicked
+            elements.movieCards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const movieTitle = card.dataset.movie;
+                    showMovieDetails(movieTitle);
+                });
+            });
+
+            // Reaction buttons
+            elements.reactionButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (!state.currentUser) {
+                        showLoginModal();
+                        return;
+                    }
+                    const reaction = btn.dataset.reaction;
+                    handleReaction(reaction);
+                });
+            });
+
+            // Back to home button
+            elements.backToHome.addEventListener('click', showHomepage);
+        }
+
+        // Toggle account dropdown
+        function toggleAccountDropdown() {
+            elements.accountDropdown.classList.toggle('hidden');
+        }
+
+        // Close sidebar
+        function closeSidebar() {
+            elements.sidebar.classList.remove('open');
+        }
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            elements.sidebar.classList.toggle('open');
+        }
+
+        // Show signup modal
+        function showSignupModal() {
+            elements.signupModal.classList.remove('hidden');
+            elements.contentWrapper.classList.add('blur-background');
+            history.pushState({ page: 'signup' }, '', '/sign_up_page');
+        }
+
+        // Hide signup modal
+        function hideSignupModal() {
+            elements.signupModal.classList.add('hidden');
+            elements.contentWrapper.classList.remove('blur-background');
+            history.back();
+        }
+
+        // Show login modal
+        function showLoginModal() {
+            elements.loginModal.classList.remove('hidden');
+            elements.contentWrapper.classList.add('blur-background');
+            history.pushState({ page: 'login' }, '', '/log_in_page');
+        }
+
+        // Hide login modal
+        function hideLoginModal() {
+            elements.loginModal.classList.add('hidden');
+            elements.contentWrapper.classList.remove('blur-background');
+            history.back();
+        }
+
+        // Show movie details modal
+        function showMovieDetails(movieTitle) {
+            // Find movie data
+            let movieData = null;
+            for (const category in state.movies) {
+                const found = state.movies[category].find(m => m.title === movieTitle);
+                if (found) {
+                    movieData = found;
+                    break;
+                }
+            }
+            
+            if (!movieData) return;
+            
+            state.currentMovie = movieData.title;
+            
+            // Update modal content
+            elements.movieTitle.textContent = movieData.title;
+            elements.movieYear.textContent = movieData.year;
+            elements.movieDescription.textContent = movieData.description;
+            
+            // Initialize ratings
+            if (!state.movieRatings[movieData.title]) {
+                state.movieRatings[movieData.title] = {
+                    superlike: 0,
+                    like: 0,
+                    dislike: 0,
+                    watched: false,
+                    userReaction: null
+                };
+            }
+            
+            // Update counts and rating
+            updateReactionCounts();
+            updateMovieRating();
+            
+            // Show modal
+            elements.movieDetailsModal.classList.remove('hidden');
+            elements.contentWrapper.classList.add('blur-background');
+        }
+
+        // Hide movie details modal
+        function hideMovieDetailsModal() {
+            elements.movieDetailsModal.classList.add('hidden');
+            elements.contentWrapper.classList.remove('blur-background');
+        }
+
+        // Update reaction counts display
+        function updateReactionCounts() {
+            const ratings = state.movieRatings[state.currentMovie] || {
+                superlike: 0,
+                like: 0,
+                dislike: 0,
+                watched: false,
+                userReaction: null
+            };
+            
+            elements.superlikeCount.textContent = ratings.superlike;
+            elements.likeCount.textContent = ratings.like;
+            elements.dislikeCount.textContent = ratings.dislike;
+            
+            // Update watch button
+            if (ratings.watched) {
+                elements.watchButton.innerHTML = '<i class="fas fa-check mr-2"></i>Watched';
+                elements.watchButton.classList.add('bg-green-600', 'hover:bg-green-700');
+                elements.watchButton.classList.remove('btn-primary');
+            } else {
+                elements.watchButton.innerHTML = '<i class="fas fa-play mr-2"></i>Watch Now';
+                elements.watchButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                elements.watchButton.classList.add('btn-primary');
+            }
+            
+            // Update active state of reaction buttons
+            elements.reactionButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.reaction === ratings.userReaction) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // Calculate and update movie rating
+        function updateMovieRating() {
+            const ratings = state.movieRatings[state.currentMovie] || {
+                superlike: 0,
+                like: 0,
+                dislike: 0,
+                watched: false,
+                userReaction: null
+            };
+            
+            // Find base movie data
+            let movieData = null;
+            for (const category in state.movies) {
+                const found = state.movies[category].find(m => m.title === state.currentMovie);
+                if (found) {
+                    movieData = found;
+                    break;
+                }
+            }
+            
+            if (!movieData) return;
+            
+            // Calculate the rating based on reactions and watch status
+            let baseRating = movieData.rating;
+            let ratingValue = baseRating;
+            
+            // Apply reaction values based on watch status
+            if (ratings.watched) {
+                // When watched is enabled
+                ratingValue += (ratings.superlike * 5);
+                ratingValue += (ratings.like * 4);
+                ratingValue -= (ratings.dislike * 3);
+            } else {
+                // When watched is not enabled
+                ratingValue += (ratings.superlike * 2);
+                ratingValue += (ratings.like * 1);
+                ratingValue -= (ratings.dislike * 1);
+            }
+            
+            // Normalize to 0-10 scale
+            ratingValue = Math.max(0, Math.min(10, ratingValue));
+            
+            // Update rating display
+            elements.movieRating.textContent = ratingValue.toFixed(1);
+            const ratingPercent = (ratingValue / 10) * 100 + '%';
+            elements.movieStars.style.setProperty('--rating-percent', ratingPercent);
+            
+            // Return for sorting
+            return ratingValue;
+        }
+
+        // Handle reaction
+        function handleReaction(reaction) {
+            if (!state.currentMovie || !state.currentUser) return;
+            
+            // Initialize if not exists
+            if (!state.movieRatings[state.currentMovie]) {
+                state.movieRatings[state.currentMovie] = {
+                    superlike: 0,
+                    like: 0,
+                    dislike: 0,
+                    watched: false,
+                    userReaction: null
+                };
+            }
+            
+            const movieRatings = state.movieRatings[state.currentMovie];
+            const button = document.querySelector(`.reaction-btn[data-reaction="${reaction}"]`);
+            
+            // If clicking the same reaction again, remove it
+            if (movieRatings.userReaction === reaction) {
+                // Remove reaction
+                movieRatings[reaction] = 0;
+                movieRatings.userReaction = null;
+                button.classList.remove('active');
+            } else {
+                // Remove previous reaction if exists
+                if (movieRatings.userReaction) {
+                    movieRatings[movieRatings.userReaction] = 0;
+                    document.querySelector(`.reaction-btn[data-reaction="${movieRatings.userReaction}"]`).classList.remove('active');
+                }
+                
+                // Add new reaction
+                movieRatings[reaction] = 1;
+                movieRatings.userReaction = reaction;
+                button.classList.add('active');
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('movieRatings', JSON.stringify(state.movieRatings));
+            
+            // Update counts and rating
+            updateReactionCounts();
+            updateMovieRating();
+            
+            // Update dashboard if on category page
+            if (state.currentPage === 'dashboard') {
+                generateMovieCards(state.currentCategory);
+            }
+        }
+
+        // Toggle watch status
+        function toggleWatchStatus() {
+            if (!state.currentMovie) return;
+            
+            if (!state.currentUser) {
+                showLoginModal();
+                return;
+            }
+            
+            const movieRatings = state.movieRatings[state.currentMovie];
+            movieRatings.watched = !movieRatings.watched;
+            
+            // Save to localStorage
+            localStorage.setItem('movieRatings', JSON.stringify(state.movieRatings));
+            
+            // Update UI
+            updateReactionCounts();
+            updateMovieRating();
+            
+            // Update dashboard if on category page
+            if (state.currentPage === 'dashboard') {
+                generateMovieCards(state.currentCategory);
+            }
+        }
+
+        // Handle signup
+        function handleSignup() {
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            
+            if (!email || !password) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            // Save user to localStorage
+            state.currentUser = { email };
+            localStorage.setItem('visionUser', JSON.stringify(state.currentUser));
+            
+            // Update UI
+            updateUserUI();
+            
+            // Hide modal
+            hideSignupModal();
+        }
+
+        // Handle login
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            // For demo, just set the user
+            state.currentUser = { email };
+            localStorage.setItem('visionUser', JSON.stringify(state.currentUser));
+            
+            // Update UI
+            updateUserUI();
+            
+            // Hide modal
+            hideLoginModal();
+        }
+
+        // Handle logout
+        function handleLogout() {
+            state.currentUser = null;
+            localStorage.removeItem('visionUser');
+            updateUserUI();
+            elements.accountDropdown.classList.add('hidden');
+        }
+
+        // Update UI based on user state
+        function updateUserUI() {
+            if (state.currentUser) {
+                elements.userEmail.textContent = state.currentUser.email;
+                elements.logoutButton.classList.remove('hidden');
+                elements.loginButtonNav.classList.add('hidden');
+                
+                // Create profile icon with first letter of email
+                const firstLetter = state.currentUser.email.charAt(0).toUpperCase();
+                elements.profileIcon.innerHTML = firstLetter;
+                elements.profileIcon.classList.remove('hidden');
+                elements.defaultIcon.classList.add('hidden');
+            } else {
+                elements.userEmail.textContent = 'Not logged in';
+                elements.logoutButton.classList.add('hidden');
+                elements.loginButtonNav.classList.remove('hidden');
+                elements.profileIcon.classList.add('hidden');
+                elements.defaultIcon.classList.remove('hidden');
+            }
+        }
+
+        // Show a category
+        function showCategory(category) {
+            state.currentCategory = category;
+            state.currentPage = 'dashboard';
+            
+            // Update UI
+            elements.homepage.classList.add('hidden');
+            elements.dashboard.classList.remove('hidden');
+            
+            // Set category title
+            const categoryName = category.split('-').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+            elements.categoryTitle.textContent = `${categoryName} Movies`;
+            
+            // Generate movie cards
+            generateMovieCards(category);
+            
+            // Update URL
+            history.pushState({ page: 'dashboard', category }, '', `/dashboard/${category}`);
+        }
+
+        // Generate movie cards for a category
+        function generateMovieCards(category) {
+            // Clear existing cards
+            elements.dashboardMovies.innerHTML = '';
+            
+            // Create a copy of movies for this category
+            const movies = [...state.movies[category]];
+            
+            // Calculate adjusted ratings and sort
+            movies.forEach(movie => {
+                if (!state.movieRatings[movie.title]) {
+                    state.movieRatings[movie.title] = {
+                        superlike: 0,
+                        like: 0,
+                        dislike: 0,
+                        watched: false,
+                        userReaction: null
+                    };
+                }
+                
+                // Calculate the rating for sorting
+                const ratings = state.movieRatings[movie.title];
+                let baseRating = movie.rating;
+                let ratingValue = baseRating;
+                
+                if (ratings.watched) {
+                    ratingValue += (ratings.superlike * 5);
+                    ratingValue += (ratings.like * 4);
+                    ratingValue -= (ratings.dislike * 3);
+                } else {
+                    ratingValue += (ratings.superlike * 2);
+                    ratingValue += (ratings.like * 1);
+                    ratingValue -= (ratings.dislike * 1);
+                }
+                
+                // Normalize to 0-10 scale
+                movie.adjustedRating = Math.max(0, Math.min(10, ratingValue));
+            });
+            
+            // Sort by adjusted rating descending
+            movies.sort((a, b) => b.adjustedRating - a.adjustedRating);
+            
+            // Add new cards
+            movies.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = 'movie-card bg-accent rounded-xl overflow-hidden cursor-pointer';
+                card.dataset.movie = movie.title;
+                
+                const ratingPercent = (movie.adjustedRating / 10) * 100 + '%';
+                
+                card.innerHTML = `
+                    <div class="h-48 bg-gray-700 relative">
+                        <div class="absolute bottom-3 left-3 z-10">
+                            <h3 class="font-bold text-white">${movie.title}</h3>
+                            <div class="flex items-center">
+                                <span class="rating-stars" style="--rating-percent: ${ratingPercent}"></span>
+                                <span class="ml-1">${movie.adjustedRating.toFixed(1)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Add event listener to show movie details
+                card.addEventListener('click', () => {
+                    showMovieDetails(movie.title);
+                });
+                
+                elements.dashboardMovies.appendChild(card);
+            });
+        }
+
+        // Show homepage
+        function showHomepage() {
+            state.currentPage = 'homepage';
+            elements.homepage.classList.remove('hidden');
+            elements.dashboard.classList.add('hidden');
+            history.pushState({ page: 'homepage' }, '', '/homepage');
+        }
+
+        // Handle browser back/forward
+        window.addEventListener('popstate', (e) => {
+            if (e.state && e.state.page === 'dashboard') {
+                showCategory(e.state.category);
+            } else if (e.state && e.state.page === 'homepage') {
+                showHomepage();
+            } else if (e.state && (e.state.page === 'signup' || e.state.page === 'login')) {
+                // If modal was open, close it
+                hideSignupModal();
+                hideLoginModal();
+            }
+        });
+
+        // Initialize the app
+        init();
+    </script>
+</body>
+</html>
